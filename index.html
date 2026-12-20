@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>おでこにゃんこ</title>
+<meta name="claude:search" content="猫カフェ関東店舗の猫の名前をお題にした、おでこ当てパーティーゲーム。スマホをおでこにかざし、周りの人のヒントで画面の猫の名前を当て、名前の後ろには店舗名も出る。右タップや下に傾けて正解、左タップや上に傾けてパス。制限時間内の正解数を競う、店舗選択つきのブラウザゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf3f,#2a1d10);--ink:light-dark(#2a1a0c,#fff3d6);--card:light-dark(#fffaf0,#3b2a17);--pink:#ff6f91;--ok:#21b573;--pass:#ff8a3d;--line:light-dark(#2a1a0c,#fff3d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html.playing,html.playing body{background:#1c1208}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+.scr{display:none;min-height:100%}.scr.on{display:block}
+#home{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+.hero{display:flex;align-items:center;gap:14px;margin:8px 0 18px}
+.hero svg{width:104px;flex:none}
+h1{font-size:clamp(34px,8vw,50px);line-height:1.05;margin:0;font-weight:800}
+.sub{margin:4px 0 0;font-size:15px}
+.box{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:16px;margin:0 0 14px;box-shadow:0 5px 0 var(--line)}
+h2{font-size:18px;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
+.pref{font-size:13px;margin:12px 0 6px;opacity:.75}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.count{font-size:14px;margin-top:10px}
+.go{display:block;width:100%;border:3px solid var(--line);background:var(--pink);color:#fff;font-size:24px;font-weight:800;border-radius:22px;padding:16px;box-shadow:0 6px 0 var(--line)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+.go:disabled{opacity:.5}
+.how{font-size:15px;margin:0;padding-left:1.2em}
+.how li{margin:4px 0}
+.note{font-size:13px;opacity:.75;margin:10px 0 0}
+label.tg{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+label.tg input{width:22px;height:22px;accent-color:var(--pink)}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+/* play */
+#play{position:fixed;inset:0;background:#1c1208;color:#fff;touch-action:none}
+#play.ok{background:var(--ok)}#play.ps{background:var(--pass)}
+#ptop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;padding:0 calc(16px + env(safe-area-inset-left));font-size:20px;font-weight:800;z-index:2}
+#timer.low{color:#ff6f91}
+#word{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 5vw;pointer-events:none}
+#name{font-size:min(22vw,30vh);font-weight:800;line-height:1.05;word-break:keep-all;overflow-wrap:anywhere}
+#name .st{display:inline-block;font-size:.32em;font-weight:500;opacity:.85;vertical-align:middle;margin-left:.3em;white-space:nowrap}
+.zone{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom));font-size:15px;font-weight:800;opacity:.55;padding:6px 14px;border:2px solid #fff;border-radius:999px;pointer-events:none}
+#zl{left:calc(14px + env(safe-area-inset-left))}#zr{right:calc(14px + env(safe-area-inset-right))}
+#quit{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(255,255,255,.15);border:0;border-radius:999px;padding:8px 16px;min-height:40px;font-size:14px;z-index:3}
+#tnote{position:absolute;top:calc(52px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;background:rgba(255,255,255,.15);border-radius:999px;padding:4px 12px;white-space:nowrap;pointer-events:none;display:none}#tnote.on{display:block}
+#rot{display:none;position:absolute;inset:0;background:#1c1208;z-index:5;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:22px;font-weight:800;gap:12px;padding:20px}
+@media (orientation:portrait) and (max-width:700px){#play.need #rot{display:flex}}
+#rot button{border:2px solid #fff;background:transparent;border-radius:999px;padding:10px 18px;font-size:15px}
+/* result */
+#result{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+.big{font-size:clamp(56px,16vw,96px);font-weight:800;line-height:1;margin:6px 0}
+.list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.list li{padding:8px 12px;border-radius:12px;font-size:16px;font-weight:800;background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.list li.p{background:color-mix(in srgb,var(--pass) 22%,transparent);font-weight:500}
+.list li small{display:block;font-size:13px;font-weight:500;opacity:.75}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ghost{background:var(--card);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<section id="home" class="scr on">
+  <div class="hero">
+    <svg viewBox="0 0 120 110" aria-hidden="true"><path d="M20 48 L14 8 L46 30 Q60 26 74 30 L106 8 L100 48 Q110 64 102 82 Q88 104 60 104 Q32 104 18 82 Q10 64 20 48Z" fill="#fffaf0" stroke="#2a1a0c" stroke-width="5" stroke-linejoin="round"/><path d="M22 20 L40 33 L24 42Z" fill="#ff6f91"/><path d="M98 20 L80 33 L96 42Z" fill="#ff6f91"/><path d="M60 32 Q70 40 66 54 Q60 44 54 54 Q50 40 60 32Z" fill="#f2a33a"/><ellipse cx="42" cy="64" rx="6" ry="8" fill="#2a1a0c"/><ellipse cx="78" cy="64" rx="6" ry="8" fill="#2a1a0c"/><circle cx="44" cy="61" r="2" fill="#fff"/><circle cx="80" cy="61" r="2" fill="#fff"/><path d="M55 76 L65 76 L60 82Z" fill="#ff6f91"/><path d="M60 82 Q54 90 48 86 M60 82 Q66 90 72 86" fill="none" stroke="#2a1a0c" stroke-width="3" stroke-linecap="round"/><path d="M8 72 L32 74 M8 82 L32 80 M112 72 L88 74 M112 82 L88 80" stroke="#2a1a0c" stroke-width="3" stroke-linecap="round"/></svg>
+    <div><h1>おでこにゃんこ</h1><p class="sub">猫カフェMOCHA 関東店の子の名前を、みんなのヒントで当てよう</p></div>
+  </div>
+
+  <div class="box">
+    <h2>お店をえらぶ</h2>
+    <div class="row"><button class="chip" id="all" aria-pressed="true">全店舗</button><button class="chip" id="none" aria-pressed="false">選択をクリア</button></div>
+    <div id="stores"></div>
+    <div class="count" id="cnt"></div>
+  </div>
+
+  <div class="box">
+    <h2>制限時間</h2>
+    <div class="chips" id="times"></div>
+    <label class="tg"><input type="checkbox" id="tilt" checked> 傾けて答える（Claudeの画面内では使えないことがあります）</label>
+  </div>
+
+  <button class="go" id="start">スタート</button>
+
+  <div class="box" style="margin-top:18px">
+    <h2>あそびかた</h2>
+    <ol class="how">
+      <li>スマホを横向きにして、画面を外に向けておでこに当てる</li>
+      <li>まわりの人が見た目や性格、お店のことなどでヒントを出す</li>
+      <li>当たったら<b>画面の右側をタップ</b>（または下に傾ける）、わからなければ<b>左側をタップ</b>（または上に傾ける）でパス</li>
+      <li>時間内に何匹当てられるか勝負</li>
+    </ol>
+    <p class="note">猫の名前は公式サイトの各店舗ページ（2026年11〜12月時点の保存コピー）から集めたもので、今の在籍とずれていることがあります。</p>
+  </div>
+</section>
+
+<section id="play" class="scr">
+  <div id="ptop"><span id="score">0</span><span id="timer">60</span></div>
+  <button id="quit">やめる</button>
+  <div id="tnote">この画面では傾きが使えないので、タップで答えてね</div>
+  <div id="word"><div id="name"></div></div>
+  <div class="zone" id="zl">← パス</div><div class="zone" id="zr">正解 →</div>
+  <div id="rot"><div>スマホを横向きにしてね</div><button id="rotok">このまま遊ぶ</button></div>
+</section>
+
+<section id="result" class="scr">
+  <h2 style="font-size:22px;margin:0">おわり！ 正解した数</h2>
+  <div class="big" id="rscore">0</div>
+  <div class="box"><h2>正解した子</h2><ul class="list" id="rok"></ul></div>
+  <div class="box"><h2>パスした子</h2><ul class="list" id="rps"></ul></div>
+  <div class="two"><button class="go" id="again">もう一回</button><button class="go ghost" id="back">お店をえらぶ</button></div>
+</section>
+<script>const STORES=[{"p": "東京都", "n": "池袋東口店（モカラウンジ）", "c": ["凪(なぎ)", "鞠（まり）", "勇（ゆう）", "るみん", "輝（てる）", "ナンシー", "シド", "レンゲ", "しめじ", "しろろん", "くるり", "みるく", "ノル", "福丸", "ナッツ", "シナモン", "こみつ", "ティア", "らいぞう", "ラテ丸", "ナラ"]}, {"p": "東京都", "n": "池袋店", "c": ["ロア", "このみ", "ソル", "おむすび", "タロ美", "セレーナ", "ゆうゆ", "わたぱち", "影虎", "虎二郎", "なの", "シオン", "零", "いろは", "ボンバー", "うにまる", "銀虎"]}, {"p": "東京都", "n": "渋谷センター街店", "c": ["つむぎ", "のん", "クロミ", "ラテ", "ぽえむ", "陽茉（ひま）", "柊(しゅう)", "てんぷら", "ロイン", "ひじき", "アスター", "モネ", "ナイト", "コト", "れおな", "ちゃぷちぇ", "かるび", "キノピオ", "コン", "莉央（りお）", "チコ", "左衛門", "みや"]}, {"p": "東京都", "n": "渋谷公園通り店（モカラウンジ）", "c": ["コロネ", "るな", "ちゃむ", "あーにゃ", "カルア", "アル", "メリア", "あむたろう", "マシェリ", "テト", "リーナ", "ロコ", "モコ", "のりもち", "らむね", "フェルト", "ぼたもち", "頂点(ちゃんぴおん)", "カヌレ", "ちゃちゃお", "くもり", "あらし", "日向", "風", "雷"]}, {"p": "東京都", "n": "原宿店", "c": ["JILL", "アルト", "めんま", "れんげ", "かぐら", "らめる", "うた", "きなり", "あられ", "ルネ", "銀時", "ミラージュ", "もちた", "アーモンド", "黒蜜", "ロロ", "白夜", "白雪"]}, {"p": "東京都", "n": "秋葉原店", "c": ["いわし", "ふぅ", "トム", "茶々丸", "とうふ", "ゆきマル", "ルチア", "アンニン", "金時", "サツキ", "メイ", "つな", "あぷろ", "真緒（まお）", "エルエー", "ピコラ", "ベリアン", "ティティ", "しゃけまる", "アイル", "マァム", "スピカ", "いくら", "ふりる", "にぼし"]}, {"p": "東京都", "n": "新宿店（モカラウンジ）", "c": ["モナ", "梅", "グルト", "カンロ", "ブラン", "こまち", "くろすけ", "ビスコ", "ガルフ", "くらげ", "ルーナ", "ダイヤ", "ぴぴ", "リラ", "バンビ", "芽（めい）", "ぼさつ", "とんすけ", "わらび", "ハウル", "しろすけ", "のりまる", "セナ", "シェル", "コッペ", "マーチ", "meru", "ごまさば", "ロッキー", "パルム", "ポム", "たぴ", "マルクル", "とるて"]}, {"p": "東京都", "n": "吉祥寺店", "c": ["アニー", "もに", "アース", "ろん", "ちっぷ", "チャティ", "大将", "シュネ", "ベレン", "リオン", "コスモ", "ラク", "ティノ", "リリア", "ソワレ", "ぽわ", "てんむす", "ハナマル", "ハルヒ", "こと", "ジョージ", "吉", "紅葉", "ハイド", "ラヴィ"]}, {"p": "東京都", "n": "立川店", "c": ["はにー", "スカイ", "くまこ", "鰹(かつお)", "シルキー", "むぎまる", "うゆまる", "ごまのすけ", "とらじ", "ひな", "あげたま", "ガブ", "すず", "りこ", "てち", "てりやき", "爽", "もーむ", "みかん", "鯵", "ふう", "ぽわん", "わかば", "みなも"]}, {"p": "東京都", "n": "町田ジョルナ店", "c": ["メリー", "カイ", "マロン", "ましろ", "ちぃ", "桜(おう)", "ユリ", "シナンジュ", "ポテ", "サラ", "うに", "まなつ", "しゃけ", "ひふみ", "ししゃも", "ミュウ", "あゆ"]}, {"p": "東京都", "n": "イオンモール東久留米店", "c": ["ココ", "餅", "ゆうり", "ムーン", "ルナ", "ナナ", "かんな", "シカマル", "テディ", "エト", "天", "リア", "ぽこ"]}, {"p": "埼玉県", "n": "イオンレイクタウン店", "c": ["ぷん", "ルル", "蓮（れん）", "ごま", "アール", "グレイ", "琳（りん）", "ぼんじり", "テト", "むぎ", "あい", "ブッチ", "ミルク", "えぴ", "八朔（はっさく）", "ニコ", "ひまわり", "シンバ", "ふぃりお", "くり", "つくね", "たんぽぽ", "れおん", "ニア"]}, {"p": "埼玉県", "n": "アルシェ大宮店", "c": ["なのは", "ピノ", "ベル", "小麦", "シエル", "クラウド", "ルル", "トト", "ルッチ", "ライ", "マシュ", "マロ", "キンパ", "ちゃけ", "白", "むむ", "ポッケ", "リッツ", "ころね", "海", "すふれ", "はな", "美夜", "さぶれ", "シュカ"]}, {"p": "埼玉県", "n": "イオンモール羽生店", "c": ["ラテ", "きんとき", "ルト", "わたげ", "くぅ", "しゅう", "ミント", "マール", "ビビ", "ショコラ", "ふう太", "おやき", "いえやす", "ウルフ", "はち", "ラピ", "まろ", "レイ", "ぽるん", "紬(つむぎ)", "ミロ", "ミル", "ステラ", "アル"]}, {"p": "千葉県", "n": "イオンモール幕張新都心店", "c": ["ひめまる", "ペペ子", "コーラ", "ロイ", "みんみ", "かん太", "まぐろ", "ハウ", "雪(セツ)", "ぐらたん", "まるのすけ", "ぷぷ", "こげ", "こ丸", "コロ助", "とんぼ", "夜", "ぐみ", "月(ライト)", "もちみ", "にこ", "おせち", "あかちょ", "きりたん", "とわ", "陽鞠", "シュナ"]}, {"p": "群馬県", "n": "イオンモール高崎店", "c": ["たぬきち", "ダリア", "ゆーり", "むーん", "すずらん", "ガフ", "すもも", "のぶなが", "サスケ", "ぽけ子", "アーサー", "こんぶ", "ジャック", "ぽにょ", "マリー", "カイ", "いず", "みつ", "しゅう", "ウルフ", "ダニエル", "レオナルド", "クル", "ノア"]}, {"p": "群馬県", "n": "イオンモール太田店", "c": ["てと", "ジョージ", "とら", "メアリー", "まめ", "うめ", "しじみ", "大吉", "おやき", "さくら", "よもぎ", "ベル", "ごましお", "のりまき", "トム", "ジェリー", "ブルー", "アメ", "ソラ", "ぱや", "こつぶ"]}, {"p": "茨城県", "n": "イオンモール水戸内原店", "c": ["けい", "めるる", "ダヤン", "くるみ", "クラウン", "リノ", "ポノ", "びす", "らぴ", "とろ", "ルーン", "らん", "ハチ", "パンナ", "むう", "ぷりも", "よる", "みつくに", "ぽんず"]}];</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TIMES=[60,90,120,180];
+let st={sel:STORES.map((_,i)=>i),time:60};
+const hot=window.claude?.hot;
+
+function renderHome(){
+  const prefs=[...new Set(STORES.map(s=>s.p))];
+  $('stores').innerHTML=prefs.map(p=>`<div class="pref">${esc(p)}</div><div class="chips">`+
+    STORES.map((s,i)=>s.p===p?`<button class="chip" data-i="${i}" aria-pressed="${st.sel.includes(i)}">${esc(s.n.replace(/（.*?）/,''))}</button>`:'').join('')+'</div>').join('');
+  $('times').innerHTML=TIMES.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${st.time===t}">${t}秒</button>`).join('');
+  $('all').setAttribute('aria-pressed',st.sel.length===STORES.length);
+  const n=pool().length;
+  $('cnt').textContent=st.sel.length?`${st.sel.length}店舗・${n}匹がお題になります`:'お店を1つ以上えらんでね';
+  $('start').disabled=!n;
+}
+function pool(){
+  const seen=new Set(),out=[];
+  for(const i of st.sel)for(const c of STORES[i].c){const k=c+'|'+i;if(!seen.has(k)){seen.add(k);out.push({c,s:STORES[i].n.replace(/（.*?）/,'')});}}
+  return out;
+}
+$('stores').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;
+  st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i].sort((a,b)=>a-b);renderHome();});
+$('times').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;st.time=+b.dataset.t;renderHome();});
+$('all').onclick=()=>{st.sel=STORES.map((_,i)=>i);renderHome();};
+$('none').onclick=()=>{st.sel=[];renderHome();};
+
+/* sound */
+let ac;
+function beep(f,d=.12,type='sine',v=.25){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+const sOk=()=>{beep(880,.1);setTimeout(()=>beep(1320,.18),90)};
+const sPass=()=>beep(220,.2,'triangle');
+
+/* game */
+let g=null,tick=null,cool=0;
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);document.documentElement.classList.toggle('playing',id==='play');}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  g={deck:shuffle(pool()),idx:0,ok:[],ps:[],left:st.time,phase:'count'};
+  show('play');$('play').className='scr on need';$('score').textContent='0';$('timer').textContent=g.left;
+  $('timer').classList.remove('low');
+  $('tnote').classList.remove('on');
+  if($('tilt').checked){enableTilt();setTimeout(()=>{if(g&&!gotMotion)$('tnote').classList.add('on');},2500);}
+  let n=3;$('name').textContent=n;beep(660);
+  clearInterval(tick);
+  tick=setInterval(()=>{
+    if(g.phase==='count'){n--;if(n>0){$('name').textContent=n;beep(660);}else{g.phase='play';beep(990,.25);next(false);}return;}
+    g.left--;$('timer').textContent=g.left;
+    if(g.left<=5&&g.left>0){$('timer').classList.add('low');beep(500,.08,'square',.15);}
+    if(g.left<=0)end();
+  },1000);
+}
+function cur(){return g.deck[g.idx%g.deck.length];}
+function next(adv=true){
+  if(adv)g.idx++;
+  if(g.idx>=g.deck.length){g.deck=shuffle(g.deck);g.idx=0;}
+  const c=cur();$('name').innerHTML=`${esc(c.c)}<span class="st">（${esc(c.s)}）</span>`;
+}
+function answer(ok){
+  if(!g||g.phase!=='play'||Date.now()<cool)return;
+  cool=Date.now()+700;
+  const c=cur();(ok?g.ok:g.ps).push(c);
+  $('score').textContent=g.ok.length;
+  $('play').classList.add(ok?'ok':'ps');$('name').textContent=ok?'正解！':'パス';
+  ok?sOk():sPass();
+  g.phase='flash';
+  setTimeout(()=>{if(!g||g.phase!=='flash')return;$('play').classList.remove('ok','ps');g.phase='play';next();},650);
+}
+function end(){
+  clearInterval(tick);if(!g)return;g.phase='end';
+  beep(523,.15);setTimeout(()=>beep(392,.3),150);
+  const li=(a,cls)=>a.length?a.map(x=>`<li class="${cls}">${esc(x.c)}（${esc(x.s)}）</li>`).join(''):'<li class="'+cls+'">なし</li>';
+  $('rscore').textContent=g.ok.length;$('rok').innerHTML=li(g.ok,'');$('rps').innerHTML=li(g.ps,'p');
+  show('result');window.scrollTo(0,0);
+}
+$('start').onclick=()=>{beep(1,.01,'sine',.001);start();};
+$('again').onclick=start;$('back').onclick=()=>{g=null;show('home');};
+$('quit').onclick=e=>{e.stopPropagation();clearInterval(tick);g=null;show('home');};
+$('rotok').onclick=e=>{e.stopPropagation();$('play').classList.remove('need');};
+$('play').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  answer(e.clientX>innerWidth/2);
+});
+addEventListener('keydown',e=>{if(!g)return;if(e.key==='ArrowRight'||e.key===' ')answer(true);if(e.key==='ArrowLeft')answer(false);if(e.key==='Escape')$('quit').click();});
+
+/* tilt: screen tipped toward floor = correct, toward ceiling = pass */
+let tiltOn=false,neutral=true;
+const ios=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+let gotMotion=false;
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.z==null)return;
+  if(!gotMotion){gotMotion=true;$('tnote').classList.remove('on');}
+  const z=ios?a.z:-a.z; // + = screen facing down
+  if(Math.abs(z)<3.5){neutral=true;return;}
+  if(!neutral||!g||g.phase!=='play')return;
+  if(z>7){neutral=false;answer(true);}else if(z<-7){neutral=false;answer(false);}
+}
+function enableTilt(){
+  if(tiltOn)return;
+  const go=()=>{addEventListener('devicemotion',onMotion);tiltOn=true;};
+  try{
+    if(ios)DeviceMotionEvent.requestPermission().then(r=>{if(r==='granted')go();}).catch(()=>{});
+    else if(typeof DeviceMotionEvent!=='undefined')go();
+  }catch(e){}
+}
+
+hot?.snapshot(()=>({sel:st.sel,time:st.time,tilt:$('tilt').checked}));
+const boot=d=>{if(d&&Array.isArray(d.sel)){st.sel=d.sel.filter(i=>STORES[i]);st.time=TIMES.includes(d.time)?d.time:60;$('tilt').checked=d.tilt!==false;}renderHome();};
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script>
+</body>
+</html>
