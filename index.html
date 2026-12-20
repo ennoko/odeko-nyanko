@@ -92,6 +92,8 @@ label.tg input{width:22px;height:22px;accent-color:var(--pink)}
   <div class="box">
     <h2>制限時間</h2>
     <div class="chips" id="times"></div>
+    <h2 style="margin-top:14px">傾きの感度</h2>
+    <div class="chips" id="sens"></div>
     <label class="tg"><input type="checkbox" id="tilt" checked> 傾けて答える（Claudeの画面内では使えないことがあります）</label>
   </div>
 
@@ -131,7 +133,8 @@ label.tg input{width:22px;height:22px;accent-color:var(--pink)}
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TIMES=[60,90,120,180];
-let st={sel:STORES.map((_,i)=>i),time:60};
+const SENS=[['敏感',7],['ふつう',8.5],['にぶめ',9.3]];
+let st={sel:STORES.map((_,i)=>i),time:60,sens:1};
 const hot=window.claude?.hot;
 
 function renderHome(){
@@ -139,6 +142,7 @@ function renderHome(){
   $('stores').innerHTML=prefs.map(p=>`<div class="pref">${esc(p)}</div><div class="chips">`+
     STORES.map((s,i)=>s.p===p?`<button class="chip" data-i="${i}" aria-pressed="${st.sel.includes(i)}">${esc(s.n.replace(/（.*?）/,''))}</button>`:'').join('')+'</div>').join('');
   $('times').innerHTML=TIMES.map(t=>`<button class="chip" data-t="${t}" aria-pressed="${st.time===t}">${t}秒</button>`).join('');
+  $('sens').innerHTML=SENS.map((x,i)=>`<button class="chip" data-s="${i}" aria-pressed="${st.sens===i}">${x[0]}</button>`).join('');
   $('all').setAttribute('aria-pressed',st.sel.length===STORES.length);
   const n=pool().length;
   $('cnt').textContent=st.sel.length?`${st.sel.length}店舗・${n}匹がお題になります`:'お店を1つ以上えらんでね';
@@ -152,6 +156,7 @@ function pool(){
 $('stores').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;
   st.sel=st.sel.includes(i)?st.sel.filter(x=>x!==i):[...st.sel,i].sort((a,b)=>a-b);renderHome();});
 $('times').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;st.time=+b.dataset.t;renderHome();});
+$('sens').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;st.sens=+b.dataset.s;renderHome();});
 $('all').onclick=()=>{st.sel=STORES.map((_,i)=>i);renderHome();};
 $('none').onclick=()=>{st.sel=[];renderHome();};
 
@@ -184,7 +189,7 @@ function cur(){return g.deck[g.idx%g.deck.length];}
 function next(adv=true){
   if(adv)g.idx++;
   if(g.idx>=g.deck.length){g.deck=shuffle(g.deck);g.idx=0;}
-  const c=cur();$('name').innerHTML=`${esc(c.c)}<span class="st">（${esc(c.s)}）</span>`;
+  shownAt=Date.now();const c=cur();$('name').innerHTML=`${esc(c.c)}<span class="st">（${esc(c.s)}）</span>`;
 }
 function answer(ok){
   if(!g||g.phase!=='play'||Date.now()<cool)return;
@@ -218,16 +223,20 @@ $('play').addEventListener('pointerdown',e=>{
 addEventListener('keydown',e=>{if(!g)return;if(e.key==='ArrowRight'||e.key===' ')answer(true);if(e.key==='ArrowLeft')answer(false);if(e.key==='Escape')$('quit').click();});
 
 /* tilt: screen tipped toward floor = correct, toward ceiling = pass */
-let tiltOn=false,neutral=true;
+let tiltOn=false,neutral=true,hold=0,shownAt=0;
 const ios=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
 let gotMotion=false;
 function onMotion(e){
   const a=e.accelerationIncludingGravity;if(!a||a.z==null)return;
   if(!gotMotion){gotMotion=true;$('tnote').classList.remove('on');}
   const z=ios?a.z:-a.z; // + = screen facing down
-  if(Math.abs(z)<3.5){neutral=true;return;}
-  if(!neutral||!g||g.phase!=='play')return;
-  if(z>7){neutral=false;answer(true);}else if(z<-7){neutral=false;answer(false);}
+  const th=SENS[st.sens][1],now=Date.now();
+  if(Math.abs(z)<4){neutral=true;hold=0;return;}
+  if(!neutral||!g||g.phase!=='play'||now<shownAt+800){hold=0;return;}
+  const dir=z>th?1:z<-th?-1:0;
+  if(!dir){hold=0;return;}
+  if(!hold||hold.d!==dir){hold={d:dir,t:now};return;}
+  if(now-hold.t>=250){neutral=false;hold=0;answer(dir>0);}
 }
 function enableTilt(){
   if(tiltOn)return;
@@ -238,8 +247,8 @@ function enableTilt(){
   }catch(e){}
 }
 
-hot?.snapshot(()=>({sel:st.sel,time:st.time,tilt:$('tilt').checked}));
-const boot=d=>{if(d&&Array.isArray(d.sel)){st.sel=d.sel.filter(i=>STORES[i]);st.time=TIMES.includes(d.time)?d.time:60;$('tilt').checked=d.tilt!==false;}renderHome();};
+hot?.snapshot(()=>({sel:st.sel,time:st.time,sens:st.sens,tilt:$('tilt').checked}));
+const boot=d=>{if(d&&Array.isArray(d.sel)){st.sel=d.sel.filter(i=>STORES[i]);st.time=TIMES.includes(d.time)?d.time:60;st.sens=SENS[d.sens]?d.sens:1;$('tilt').checked=d.tilt!==false;}renderHome();};
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script>
