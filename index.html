@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>おでこにゃんこ</title>
 <meta name="claude:search" content="猫カフェ関東店舗の猫の名前をお題にした、おでこ当てパーティーゲーム。スマホをおでこにかざし、周りの人のヒントで画面の猫の名前を当て、名前の後ろには店舗名も出る。右タップや下に傾けて正解、左タップや上に傾けてパス。制限時間内の正解数を競う、店舗選択つきのブラウザゲーム。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="おでこにゃんこ">
+<meta name="theme-color" content="#ffcf3f">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +42,7 @@ h2{font-size:18px;margin:0 0 10px}
 .how{font-size:15px;margin:0;padding-left:1.2em}
 .how li{margin:4px 0}
 .note{font-size:13px;opacity:.75;margin:10px 0 0}
+#a2hs{display:none;background:var(--pink);color:#fff;border-color:var(--line)}#a2hs.on{display:block}#a2hs b{font-weight:800}
 label.tg{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
 label.tg input{width:22px;height:22px;accent-color:var(--pink)}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
@@ -71,6 +79,8 @@ label.tg input{width:22px;height:22px;accent-color:var(--pink)}
     <svg viewBox="0 0 120 110" aria-hidden="true"><path d="M20 48 L14 8 L46 30 Q60 26 74 30 L106 8 L100 48 Q110 64 102 82 Q88 104 60 104 Q32 104 18 82 Q10 64 20 48Z" fill="#fffaf0" stroke="#2a1a0c" stroke-width="5" stroke-linejoin="round"/><path d="M22 20 L40 33 L24 42Z" fill="#ff6f91"/><path d="M98 20 L80 33 L96 42Z" fill="#ff6f91"/><path d="M60 32 Q70 40 66 54 Q60 44 54 54 Q50 40 60 32Z" fill="#f2a33a"/><ellipse cx="42" cy="64" rx="6" ry="8" fill="#2a1a0c"/><ellipse cx="78" cy="64" rx="6" ry="8" fill="#2a1a0c"/><circle cx="44" cy="61" r="2" fill="#fff"/><circle cx="80" cy="61" r="2" fill="#fff"/><path d="M55 76 L65 76 L60 82Z" fill="#ff6f91"/><path d="M60 82 Q54 90 48 86 M60 82 Q66 90 72 86" fill="none" stroke="#2a1a0c" stroke-width="3" stroke-linecap="round"/><path d="M8 72 L32 74 M8 82 L32 80 M112 72 L88 74 M112 82 L88 80" stroke="#2a1a0c" stroke-width="3" stroke-linecap="round"/></svg>
     <div><h1>おでこにゃんこ</h1><p class="sub">猫カフェMOCHA 関東店の子の名前を、みんなのヒントで当てよう</p></div>
   </div>
+
+  <div class="box" id="a2hs"><h2>全画面で遊ぶには</h2>Safari下の共有ボタン（□↑）→<b>「ホーム画面に追加」</b>して、ホーム画面のアイコンから開くと、タブやアドレスバーなしの全画面になります。</div>
 
   <div class="box">
     <h2>お店をえらぶ</h2>
@@ -193,7 +203,11 @@ function end(){
   $('rscore').textContent=g.ok.length;$('rok').innerHTML=li(g.ok,'');$('rps').innerHTML=li(g.ps,'p');
   show('result');window.scrollTo(0,0);
 }
-$('start').onclick=()=>{beep(1,.01,'sine',.001);start();};
+$('start').onclick=()=>{beep(1,.01,'sine',.001);goFull();start();};
+function goFull(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen&&!ios)d.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{});}catch(e){}}
+{let top=true;try{top=window.top===window;}catch(e){top=false;}
+ const standalone=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+ if(top&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('a2hs').classList.add('on');}
 $('again').onclick=start;$('back').onclick=()=>{g=null;show('home');};
 $('quit').onclick=e=>{e.stopPropagation();clearInterval(tick);g=null;show('home');};
 $('rotok').onclick=e=>{e.stopPropagation();$('play').classList.remove('need');};
